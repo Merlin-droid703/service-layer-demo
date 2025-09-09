@@ -2,23 +2,12 @@ package com.example.service_layer_demo.mapper;
 
 import com.example.service_layer_demo.dto.ProductDto;
 import com.example.service_layer_demo.model.Product;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
 
-@Component
-public class ProductMapper {
+@Mapper(componentModel = "spring")
+public interface ProductMapper {
 
-    public ProductDto toDto(Product product) {
-        ProductDto dto = new ProductDto();
-        dto.setId(product.getId());
-        dto.setName(product.getName());
-        dto.setPrice(product.getPrice());
-        return dto;
-    }
+    ProductDto toDto(Product product);
 
-    public Product toEntity(ProductDto dto) {
-        Product product = new Product();
-        product.setName(dto.getName());
-        product.setPrice(dto.getPrice());
-        return product;
-    }
+    Product toEntity(ProductDto dto);
 }

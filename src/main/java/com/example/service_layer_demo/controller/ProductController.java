@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.example.service_layer_demo.dto.PriceUpdateDto;
 
 import java.util.List;
 
@@ -44,6 +45,12 @@ public class ProductController {
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    @PutMapping("/{id}/price-update-delayed")
+    public ResponseEntity<Void> updatePriceWithDelay(@PathVariable Long id, @RequestBody PriceUpdateDto priceUpdateDto) {
+        productService.updatePriceWithDelay(id, priceUpdateDto.getPrice());
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}")

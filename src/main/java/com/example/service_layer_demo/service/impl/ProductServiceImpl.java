@@ -6,12 +6,16 @@ import com.example.service_layer_demo.model.Product;
 import com.example.service_layer_demo.repository.ProductRepository;
 import com.example.service_layer_demo.service.ProductService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation; // <-- YENİ IMPORT
+import org.springframework.transaction.annotation.Transactional;
+
 
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional
 public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
@@ -55,5 +59,27 @@ public class ProductServiceImpl implements ProductService {
             throw new RuntimeException("Product not found with id: " + id);
         }
         productRepository.deleteById(id);
+    }
+
+    // <-- YENİ EKLENEN METOT BURADA -->
+    @Transactional(isolation = Isolation.READ_COMMITTED) // Test edeceğimiz izolasyon seviyesi
+    @Override
+    public void updatePriceWithDelay(Long id, double newPrice) {
+        try {
+            System.out.println(">>> Gecikmeli güncelleme işlemi BAŞLADI. Ürün ID: " + id);
+            Product existingProduct = productRepository.findById(id)
+                    .orElseThrow(() -> new RuntimeException("Product not found"));
+
+            existingProduct.setPrice(newPrice);
+            productRepository.save(existingProduct);
+            System.out.println(">>> Fiyat güncellendi ama transaction henüz commit EDİLMEDİ.");
+
+            System.out.println(">>> 10 saniye bekleniyor...");
+            Thread.sleep(10000); // 10 saniye bekle
+
+            System.out.println(">>> Bekleme bitti. Transaction şimdi commit EDİLECEK.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

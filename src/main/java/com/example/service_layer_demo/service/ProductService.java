@@ -11,4 +11,6 @@ public interface ProductService {
     List<ProductDto> getAllProducts();
     ProductDto updateProduct(Long id, ProductDto productDto);
     void deleteProduct(Long id);
+    void updatePriceWithDelay(Long id, double newPrice);
+
 }
