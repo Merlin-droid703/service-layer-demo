@@ -1,12 +1,12 @@
 package com.example.service_layer_demo.controller;
 
+import com.example.service_layer_demo.dto.PriceUpdateDto;
 import com.example.service_layer_demo.dto.ProductDto;
 import com.example.service_layer_demo.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.example.service_layer_demo.dto.PriceUpdateDto;
 
 import java.util.List;
 
@@ -48,7 +48,7 @@ public class ProductController {
     }
 
     @PutMapping("/{id}/price-update-delayed")
-    public ResponseEntity<Void> updatePriceWithDelay(@PathVariable Long id, @RequestBody PriceUpdateDto priceUpdateDto) {
+    public ResponseEntity<Void> updatePriceWithDelay(@PathVariable Long id, @Valid @RequestBody PriceUpdateDto priceUpdateDto) {
         productService.updatePriceWithDelay(id, priceUpdateDto.getPrice());
         return ResponseEntity.ok().build();
     }
