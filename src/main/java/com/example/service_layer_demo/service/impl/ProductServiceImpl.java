@@ -1,17 +1,18 @@
 package com.example.service_layer_demo.service.impl;
 
 import com.example.service_layer_demo.dto.ProductDto;
+import com.example.service_layer_demo.exception.ResourceNotFoundException;
 import com.example.service_layer_demo.mapper.ProductMapper;
 import com.example.service_layer_demo.model.Product;
 import com.example.service_layer_demo.repository.ProductRepository;
 import com.example.service_layer_demo.service.ProductService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation; // <-- YENİ IMPORT
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,19 +35,22 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public Optional<ProductDto> getProductById(Long id) {
-        return productRepository.findById(id).map(productMapper::toDto);
+    public ProductDto getProductById(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        return productMapper.toDto(product);
     }
 
     @Override
-    public List<ProductDto> getAllProducts() {
-        return productRepository.findAll().stream().map(productMapper::toDto).collect(Collectors.toList());
+    public Page<ProductDto> getAllProducts(Pageable pageable) {
+        Page<Product> productPage = productRepository.findAll(pageable);
+        return productPage.map(productMapper::toDto);
     }
 
     @Override
     public ProductDto updateProduct(Long id, ProductDto productDto) {
         Product existingProduct = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
         existingProduct.setName(productDto.getName());
         existingProduct.setPrice(productDto.getPrice());
         Product updatedProduct = productRepository.save(existingProduct);
@@ -56,26 +60,25 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public void deleteProduct(Long id) {
         if (!productRepository.existsById(id)) {
-            throw new RuntimeException("Product not found with id: " + id);
+            throw new ResourceNotFoundException("Product not found with id: " + id);
         }
         productRepository.deleteById(id);
     }
 
-    // <-- YENİ EKLENEN METOT BURADA -->
-    @Transactional(isolation = Isolation.READ_COMMITTED) // Test edeceğimiz izolasyon seviyesi
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     @Override
     public void updatePriceWithDelay(Long id, double newPrice) {
         try {
             System.out.println(">>> Gecikmeli güncelleme işlemi BAŞLADI. Ürün ID: " + id);
             Product existingProduct = productRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("Product not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
 
             existingProduct.setPrice(newPrice);
             productRepository.save(existingProduct);
             System.out.println(">>> Fiyat güncellendi ama transaction henüz commit EDİLMEDİ.");
 
             System.out.println(">>> 10 saniye bekleniyor...");
-            Thread.sleep(10000); // 10 saniye bekle
+            Thread.sleep(10000);
 
             System.out.println(">>> Bekleme bitti. Transaction şimdi commit EDİLECEK.");
         } catch (InterruptedException e) {
